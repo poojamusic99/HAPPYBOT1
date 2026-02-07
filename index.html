@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Clone | Vanilla Edition</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style type="text/tailwindcss">
+        @theme {
+            --color-gemini-bg: #131314;
+            --color-gemini-sidebar: #1e1f20;
+            --color-gemini-input: #1e1f20;
+            --color-gemini-blue: #4b90ff;
+        }
+        /* Custom scrollbar for that sleek AI look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3c3d3e; border-radius: 10px; }
+        
+        .markdown-content p { margin-bottom: 1rem; }
+        .markdown-content code { background: #2d2d2d; padding: 2px 4px; border-radius: 4px; font-family: monospace; }
+        .markdown-content pre { background: #000; padding: 1rem; border-radius: 8px; overflow-x: auto; margin: 1rem 0; }
+    </style>
+</head>
+<body class="bg-gemini-bg text-gray-200 h-screen flex overflow-hidden font-sans">
+
+    <aside id="sidebar" class="w-72 bg-gemini-sidebar h-full flex-col p-4 hidden md:flex transition-all duration-300">
+        <div class="flex items-center justify-between mb-8">
+            <button class="p-2 hover:bg-gray-700 rounded-full transition-colors">
+                <i data-lucide="menu"></i>
+            </button>
+            <button class="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 px-4 py-3 rounded-full text-sm transition-all" onclick="resetChat()">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                New chat
+            </button>
+        </div>
+        
+        <div class="flex-1 overflow-y-auto space-y-2">
+            <p class="text-xs font-semibold text-gray-500 px-2 uppercase tracking-wider">Recent</p>
+            <div id="history-list" class="space-y-1">
+                </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col relative h-full">
+        <header class="p-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <span class="text-xl font-medium">Gemini</span>
+                <span class="text-xs bg-gray-800 px-2 py-0.5 rounded text-gray-400">1.5 Flash</span>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-gemini-blue to-purple-400"></div>
+        </header>
+
+        <div id="chat-container" class="flex-1 overflow-y-auto px-4 md:px-0 scroll-smooth">
+            <div id="messages" class="max-w-3xl mx-auto py-8 space-y-10">
+                <div id="welcome-ui" class="mt-20 space-y-6">
+                    <h1 class="text-5xl font-medium bg-gradient-to-r from-blue-400 via-purple-400 to-red-400 bg-clip-text text-transparent">
+                        Hello, Engineer
+                    </h1>
+                    <p class="text-2xl text-gray-500">How can I help you build today?</p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="p-4 md:pb-8">
+            <div class="max-w-3xl mx-auto relative group">
+                <div class="bg-gemini-input rounded-3xl p-2 px-4 border border-transparent focus-within:border-gray-600 transition-all shadow-xl">
+                    <textarea 
+                        id="user-input"
+                        rows="1"
+                        placeholder="Enter a prompt here"
+                        class="w-full bg-transparent outline-none py-3 resize-none max-h-60 overflow-y-auto text-lg"
+                    ></textarea>
+                    
+                    <div class="flex justify-between items-center py-2">
+                        <div class="flex gap-2 text-gray-400">
+                            <button class="p-2 hover:bg-gray-700 rounded-full"><i data-lucide="image" class="w-5 h-5"></i></button>
+                            <button class="p-2 hover:bg-gray-700 rounded-full"><i data-lucide="mic" class="w-5 h-5"></i></button>
+                        </div>
+                        <button 
+                            id="send-btn"
+                            class="p-3 bg-gemini-blue hover:opacity-90 rounded-full disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                            disabled
+                        >
+                            <i data-lucide="send-horizontal" class="w-5 h-5 text-black"></i>
+                        </button>
+                    </div>
+                </div>
+                <p class="text-[10px] text-center text-gray-500 mt-3">
+                    Gemini may display inaccurate info, including about people, so double-check its responses.
+                </p>
+            </div>
+        </footer>
+    </main>
+
+    <script>
+        // Initialization
+        lucide.createIcons();
+        const messagesContainer = document.getElementById('messages');
+        const welcomeUI = document.getElementById('welcome-ui');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        // Auto-resize textarea logic
+        userInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+            sendBtn.disabled = !this.value.trim();
+        });
+
+        // Mock AI Stream function (Mimics the typing/streaming feel)
+        async function getAIResponse(prompt) {
+            const responses = [
+                "As a Senior Engineer, I recommend using a **Micro-Frontend** architecture if your team is scaling beyond 50 developers.",
+                "To optimize this Vanilla JS app, we could implement a custom `vDOM` or use `Object.observe` (deprecated) / `Proxy` for reactivity.",
+                "Here is a code snippet for your request:\n\n```javascript\nconst observer = new IntersectionObserver((entries) => {\n  entries.forEach(entry => console.log(entry.isIntersecting));\n});\n```",
+                "The core of UX is reducing cognitive load. Have you considered simplifying the navigation?"
+            ];
+            // Simulate network delay
+            await new Promise(r => setTimeout(r, 800));
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        function createMessageElement(role, text) {
+            const div = document.createElement('div');
+            div.className = `flex gap-4 ${role === 'user' ? 'justify-end' : ''} animate-in fade-in duration-500`;
+            
+            const content = role === 'user' 
+                ? `<div class="bg-[#2f2f2f] px-5 py-3 rounded-2xl max-w-[80%]">${text}</div>`
+                : `<div class="flex gap-4 w-full">
+                    <div class="w-8 h-8 rounded-full bg-blue-600 flex-shrink-0 flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div class="markdown-content flex-1 text-gray-200 leading-relaxed pt-1">
+                        ${marked.parse(text)}
+                    </div>
+                  </div>`;
+            
+            div.innerHTML = content;
+            return div;
+        }
+
+        async function handleSend() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            // Clear welcome state
+            if (welcomeUI) welcomeUI.remove();
+
+            // Append User Message
+            messagesContainer.appendChild(createMessageElement('user', text));
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            sendBtn.disabled = true;
+            
+            // Scroll to bottom
+            window.scrollTo(0, document.body.scrollHeight);
+
+            // AI Response (Streaming placeholder)
+            const aiMsgDiv = createMessageElement('ai', '...');
+            messagesContainer.appendChild(aiMsgDiv);
+            lucide.createIcons();
+
+            const responseText = await getAIResponse(text);
+            
+            // Update AI message with actual content and markdown
+            aiMsgDiv.querySelector('.markdown-content').innerHTML = marked.parse(responseText);
+            lucide.createIcons();
+        }
+
+        sendBtn.addEventListener('click', handleSend);
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+            }
+        });
+
+        function resetChat() {
+            location.reload();
+        }
+    </script>
+</body>
+              </html>
+  
